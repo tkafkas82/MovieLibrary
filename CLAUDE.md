@@ -120,6 +120,12 @@ cross-device sync would be meaningless.
   listing work without one. Key: https://www.omdbapi.com/apikey.aspx
 - Poster images load directly from `m.media-amazon.com` (fine on a local page).
 - Filename parsing is heuristic; `?force=1` re-enrichment and manual removal exist.
+- `setup-movielib-helper.reg` writes its two command values as **`hex(2)`
+  (REG_EXPAND_SZ)** on purpose. A plain `"..."` string in a .reg file is REG_SZ,
+  which Windows never expands, so `%LOCALAPPDATA%` reached wscript.exe verbatim
+  and every login popped *"Can not find script file
+  C:\WINDOWS\system32\%LOCALAPPDATA%\MovieLibrary\run-hidden.vbs"*. Don't
+  "simplify" the hex back to a quoted string.
 
 ### Packaging gotchas (`npm run build`)
 - **Target Node 22, not 18.** pkg has no prebuilt node18 base binary → it tries
