@@ -176,6 +176,7 @@ a { color: var(--accent-2); }
 }
 .episode:hover { background: var(--bg-3); border-color: var(--border); }
 .episode.last-played { background: rgba(245, 197, 24, .08); border-color: var(--accent); }
+.episode.selected { background: var(--bg-3); border-color: var(--text, #fff); box-shadow: 0 0 0 1px var(--text, #fff) inset; }
 .ep-num { flex: 0 0 44px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .85em; }
 .ep-name { flex: 1; min-width: 0; font-size: .86em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .last-badge { display: none; flex: 0 0 auto; color: var(--accent); font-size: .68em; font-weight: 700;

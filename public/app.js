@@ -503,8 +503,36 @@ function openSeriesModal(s) {
     </div>
     <div class="seasons">${seasons}</div>`;
   $('seriesModal').hidden = false;
+  // Keyboard cursor: start on the last-played episode, else the first one.
+  const eps = [...$('seriesModalBody').querySelectorAll('.episode')];
+  selectEpisode(eps.find((el) => el.classList.contains('last-played')) || eps[0]);
 }
 function closeSeriesModal() { $('seriesModal').hidden = true; }
+
+// Highlight one episode row as the keyboard selection and keep it in view.
+function selectEpisode(el) {
+  if (!el) return;
+  $('seriesModalBody').querySelectorAll('.episode.selected').forEach((x) => x.classList.remove('selected'));
+  el.classList.add('selected');
+  el.scrollIntoView({ block: 'nearest' });
+}
+// ↑/↓ move between episodes (across seasons), Enter plays the selected one.
+function onSeriesModalKey(e) {
+  if ($('seriesModal').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!['ArrowUp', 'ArrowDown', 'Enter'].includes(e.key)) return;
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  const eps = [...$('seriesModalBody').querySelectorAll('.episode')];
+  if (!eps.length) return;
+  const cur = eps.findIndex((el) => el.classList.contains('selected'));
+  e.preventDefault();
+  if (e.key === 'Enter') {
+    const play = cur >= 0 && eps[cur].querySelector('[data-act="play"]');
+    if (play) play.click();
+    return;
+  }
+  const next = cur < 0 ? 0 : Math.max(0, Math.min(eps.length - 1, cur + (e.key === 'ArrowDown' ? 1 : -1)));
+  selectEpisode(eps[next]);
+}
 
 // ── click handling ──────────────────────────────────────────────────────────
 async function onGridClick(e) {
@@ -558,6 +586,8 @@ async function rematch(body) {
 
 async function onSeriesModalClick(e) {
   if (e.target === $('seriesModal')) { closeSeriesModal(); return; }
+  const rowEl = e.target.closest('.episode');
+  if (rowEl) selectEpisode(rowEl);
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const act = btn.dataset.act;
@@ -987,6 +1017,7 @@ function wireEvents() {
 
   $('settingsModal').onclick = (e) => { if (e.target === $('settingsModal')) closeSettings(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSettings(); closeSeriesModal(); } });
+  document.addEventListener('keydown', onSeriesModalKey);
 }
 
 init();
