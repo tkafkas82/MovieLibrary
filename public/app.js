@@ -646,7 +646,25 @@ const post = (url, body) => fetch(H(url), {
 // until it opens. We can't observe the native player window from the browser,
 // so we hold the "Opening…" state for a short minimum so it reads as launching,
 // and report a clear error if the helper couldn't start it.
+// "Bring the player to the front" (per-PC setting). The helper runs hidden in the
+// background and Windows won't let a background app hand focus to the player, so
+// it opens behind the browser. Instead we open a movielib-play: link — the BROWSER
+// launches play.vbs (registered by setup-player-focus.bat), and an app started by
+// the foreground window is allowed to come to the front. No focus-stealing tricks
+// (see CLAUDE.md: those tripped antivirus).
+function playerFocusOn() { try { return localStorage.getItem('playerFocus') === '1'; } catch { return false; } }
+function openViaProtocol(path) {
+  const a = document.createElement('a');
+  a.href = 'movielib-play:' + escape(path); // %XX / %uXXXX — what VBScript's Unescape() reads
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
 async function playFile(btn, path, title) {
+  if (playerFocusOn()) {
+    openViaProtocol(path);
+    toast(`Opening${title ? ` “${title}”` : ''} in your player…`);
+    return;
+  }
   if (!btn) { post('/api/open', { path }); return; }
   if (btn.dataset.loading) return; // ignore repeat clicks while opening
   btn.dataset.loading = '1';
@@ -765,6 +783,7 @@ function openSettings() {
     ks.textContent = 'No key saved yet.';
     ks.className = 'key-status no';
   }
+  $('playerFocus').checked = playerFocusOn();
   $('drives').innerHTML = (state.config.drives || []).map((d) => `<span class="drive-chip" data-drive="${esc(d)}">${esc(d)}</span>`).join('');
   $('settingsModal').hidden = false;
 }
@@ -778,6 +797,7 @@ async function saveSettings() {
   try {
     state.config = await api('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch (err) { alert('Could not save settings: ' + err.message); return; }
+  try { localStorage.setItem('playerFocus', $('playerFocus').checked ? '1' : ''); } catch {}
   // Also sync the full settings (incl. keys) to the signed-in Google account.
   window.MovieSync?.save?.({ scanRoots, formats, omdbApiKeys });
   closeSettings(); render();

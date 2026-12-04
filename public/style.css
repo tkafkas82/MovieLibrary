@@ -76,6 +76,7 @@ a { color: var(--accent-2); }
 }
 .toolbar input[type="search"] { flex: 1; min-width: 200px; }
 .chk { color: var(--muted); font-size: .85em; display: flex; align-items: center; gap: 6px; }
+.chk.player-focus { margin-top: 14px; flex-wrap: wrap; color: var(--text); }
 
 /* grid */
 .grid {

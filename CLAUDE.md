@@ -110,6 +110,12 @@ cross-device sync would be meaningless.
    that (background process + encoded PS + foreground-window injection = malware
    pattern). REMOVED in v1.0.12. Do NOT reintroduce encoded/runtime-compiled
    PowerShell or window-injection in the helper — it trips heuristic AV.
+   Player focus is instead solved UI-side (opt-in Settings checkbox, stored in
+   `localStorage.playerFocus`): `playFile` opens a `movielib-play:<escape(path)>`
+   link, the BROWSER (foreground) launches `play.vbs` via the protocol that
+   `setup-player-focus.bat` registers in HKCU, so Windows lets the player take
+   focus. `play.vbs` only opens existing files with a video extension (any site
+   could fire the link). JS `escape()` ↔ VBScript `Unescape()` (%uXXXX).
 
 ## Notes / gotchas
 
