@@ -428,8 +428,9 @@ app.post('/api/rematch', async (req, res) => {
 // usually brings it forward too.
 // If VLC is installed (Windows), play with it directly: full screen, and Greek
 // subtitles auto-selected when the file has a Greek track (el/gre/ell are the
-// codes MKVs use). A plain spawn of vlc.exe — no shell, no PowerShell.
-const VLC_ARGS = ['--fullscreen', '--sub-language=el,gre,ell'];
+// codes MKVs use), and resume where you left off (--qt-continue=2 = always,
+// using VLC's own remembered position). Plain spawn of vlc.exe, no shell.
+const VLC_ARGS = ['--fullscreen', '--sub-language=el,gre,ell', '--qt-continue=2'];
 function findVlc() {
   if (process.platform !== 'win32') return null;
   const dirs = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], 'C:\\Program Files', 'C:\\Program Files (x86)'];

@@ -15,7 +15,8 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 ext = LCase(fso.GetExtensionName(p))
 If ext = "" Or InStr("|mkv|mp4|avi|m4v|mov|wmv|ts|m2ts|webm|mpg|mpeg|flv|divx|ogm|", "|" & ext & "|") = 0 Then WScript.Quit 2
 If Not fso.FileExists(p) Then WScript.Quit 3
-' Prefer VLC: full screen + Greek subtitles when the file has a Greek track.
+' Prefer VLC: full screen, Greek subtitles when the file has a Greek track,
+' and auto-resume from where you left off (--qt-continue=2 = always).
 Dim sh, vlc, d
 Set sh = CreateObject("WScript.Shell")
 vlc = ""
@@ -23,7 +24,7 @@ For Each d In Array(sh.ExpandEnvironmentStrings("%ProgramFiles%"), sh.ExpandEnvi
   If vlc = "" And fso.FileExists(d & "\VideoLAN\VLC\vlc.exe") Then vlc = d & "\VideoLAN\VLC\vlc.exe"
 Next
 If vlc <> "" Then
-  CreateObject("Shell.Application").ShellExecute vlc, "--fullscreen --sub-language=el,gre,ell """ & p & """", "", "open", 1
+  CreateObject("Shell.Application").ShellExecute vlc, "--fullscreen --sub-language=el,gre,ell --qt-continue=2 """ & p & """", "", "open", 1
 Else
   CreateObject("Shell.Application").ShellExecute p, "", "", "open", 1
 End If

@@ -118,8 +118,9 @@ cross-device sync would be meaningless.
    could fire the link). JS `escape()` ↔ VBScript `Unescape()` (%uXXXX).
    **VLC preference (Windows):** both `launch()` and `play.vbs` look for
    `vlc.exe` under `%ProgramFiles%` / `%ProgramFiles(x86)%\VideoLAN\VLC` and,
-   if found, run it directly with `--fullscreen --sub-language=el,gre,ell`
-   (Greek subs auto-selected when the MKV has a Greek track); otherwise they
+   if found, run it directly with `--fullscreen --sub-language=el,gre,ell
+   --qt-continue=2` (Greek subs auto-selected when the MKV has a Greek track;
+   auto-resume from VLC's own remembered position); otherwise they
    fall back to the default player. Plain spawn/ShellExecute only — AV-safe.
    After editing `play.vbs`, re-run `setup-player-focus.bat` (it copies the
    script to `%LOCALAPPDATA%\MovieLibrary`).
