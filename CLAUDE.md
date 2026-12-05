@@ -116,6 +116,9 @@ cross-device sync would be meaningless.
    `setup-player-focus.bat` registers in HKCU, so Windows lets the player take
    focus. `play.vbs` only opens existing files with a video extension (any site
    could fire the link). JS `escape()` ↔ VBScript `Unescape()` (%uXXXX).
+   Same for "Show in Explorer" (`revealFile`): `movielib-play:reveal:<escape(path)>`
+   → `play.vbs` runs `explorer.exe /select,` from the foreground. `escape()`
+   turns `:` into `%3A`, so the `reveal:` prefix can't clash with a drive letter.
    **VLC preference (Windows):** both `launch()` and `play.vbs` look for
    `vlc.exe` under `%ProgramFiles%` / `%ProgramFiles(x86)%\VideoLAN\VLC` and,
    if found, run it directly with `--fullscreen --sub-language=el,gre,ell
