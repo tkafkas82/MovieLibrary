@@ -561,7 +561,7 @@ async function onGridClick(e) {
   if (!m) return;
   const act = btn.dataset.act;
   if (act === 'play') playFile(btn, m.path, m.imdb?.title || m.title || m.fileName);
-  else if (act === 'reveal') post('/api/reveal', { path: m.path });
+  else if (act === 'reveal') revealFile(m.path);
   else if (act === 'rematch') {
     const r = await rematch({ kind: 'movie', id: m.id });
     if (r) { m.imdb = r.info; m.enriched = true; m.error = null; render(); toast('Matched to ' + (r.info.title || 'IMDb') + '.'); }
@@ -635,7 +635,7 @@ async function onSeriesModalClick(e) {
       render(); // …and refresh the card behind it so its Resume chip updates.
     }
     playFile(btn, path, fileName);
-  } else if (act === 'reveal') post('/api/reveal', { path });
+  } else if (act === 'reveal') revealFile(path);
 }
 
 const post = (url, body) => fetch(H(url), {
@@ -653,10 +653,19 @@ const post = (url, body) => fetch(H(url), {
 // the foreground window is allowed to come to the front. No focus-stealing tricks
 // (see CLAUDE.md: those tripped antivirus).
 function playerFocusOn() { try { return localStorage.getItem('playerFocus') === '1'; } catch { return false; } }
-function openViaProtocol(path) {
+function openViaProtocol(path, reveal) {
   const a = document.createElement('a');
-  a.href = 'movielib-play:' + escape(path); // %XX / %uXXXX — what VBScript's Unescape() reads
+  // %XX / %uXXXX — what VBScript's Unescape() reads. escape() encodes ':' as %3A,
+  // so the "reveal:" prefix can't be confused with a drive letter.
+  a.href = 'movielib-play:' + (reveal ? 'reveal:' : '') + escape(path);
   document.body.appendChild(a); a.click(); a.remove();
+}
+
+// "Show in Explorer": same focus trick as Play — when the setting is on, the
+// browser launches Explorer (via play.vbs) so its window comes to the front.
+function revealFile(path) {
+  if (playerFocusOn()) openViaProtocol(path, true);
+  else post('/api/reveal', { path });
 }
 
 async function playFile(btn, path, title) {
