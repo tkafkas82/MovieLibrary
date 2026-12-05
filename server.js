@@ -426,9 +426,26 @@ app.post('/api/rematch', async (req, res) => {
 // heuristic antivirus (Kaspersky flagged exactly that). The player still opens;
 // macOS/Linux `open`/`xdg-open` foreground it naturally, and on Windows explorer
 // usually brings it forward too.
+// If VLC is installed (Windows), play with it directly: full screen, and Greek
+// subtitles auto-selected when the file has a Greek track (el/gre/ell are the
+// codes MKVs use). A plain spawn of vlc.exe — no shell, no PowerShell.
+const VLC_ARGS = ['--fullscreen', '--sub-language=el,gre,ell'];
+function findVlc() {
+  if (process.platform !== 'win32') return null;
+  const dirs = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], 'C:\\Program Files', 'C:\\Program Files (x86)'];
+  for (const d of dirs) {
+    if (!d) continue;
+    const exe = path.join(d, 'VideoLAN', 'VLC', 'vlc.exe');
+    if (fs.existsSync(exe)) return exe;
+  }
+  return null;
+}
+
 function launch(p, { reveal }) {
   const plat = process.platform;
   if (plat === 'win32') {
+    const vlc = !reveal && findVlc();
+    if (vlc) return spawn(vlc, [...VLC_ARGS, p], { detached: true, stdio: 'ignore' });
     return spawn('explorer.exe', reveal ? ['/select,' + p] : [p], { detached: true, stdio: 'ignore' });
   }
   if (plat === 'darwin') {
