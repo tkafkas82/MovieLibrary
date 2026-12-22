@@ -148,6 +148,11 @@ cross-device sync would be meaningless.
   and every login popped *"Can not find script file
   C:\WINDOWS\system32\%LOCALAPPDATA%\MovieLibrary\run-hidden.vbs"*. Don't
   "simplify" the hex back to a quoted string.
+- The `movielib-play:` handler command is a REG_SZ too, so `ensurePlayerFocus`
+  writes a **literal** windir (`process.env.SystemRoot`) into it, never
+  `%SystemRoot%`. A protocol handler whose program path can't be resolved
+  makes Windows fail protocol activation with "Access is denied" (silent —
+  the page's link click just does nothing).
 
 ### Packaging gotchas (`npm run build`)
 - **Target Node 22, not 18.** pkg has no prebuilt node18 base binary → it tries

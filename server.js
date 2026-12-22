@@ -444,11 +444,15 @@ function ensurePlayerFocus() {
 
     const reg = (args) => spawnSync('reg.exe', ['add', ...args], { windowsHide: true });
     const base = 'HKCU\\Software\\Classes\\movielib-play';
+    // The command value is REG_SZ — Windows never expands %SystemRoot% there;
+    // a handler whose program path doesn't resolve fails with "Access is
+    // denied" at protocol-activation time. Use the literal windir instead.
+    const windir = process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows';
     const adds = [
       [base, '/ve', '/d', 'URL:Movie Library Play', '/f'],
       [base, '/v', 'URL Protocol', '/d', '', '/f'],
       [base + '\\shell\\open\\command', '/ve',
-       '/d', `"%SystemRoot%\\System32\\wscript.exe" "${vbsPath}" "%1"`, '/f'],
+       '/d', `"${windir}\\System32\\wscript.exe" "${vbsPath}" "%1"`, '/f'],
     ];
     for (const args of adds) {
       const r = reg(args);
