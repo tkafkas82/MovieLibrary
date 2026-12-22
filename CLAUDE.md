@@ -112,10 +112,14 @@ cross-device sync would be meaningless.
    PowerShell or window-injection in the helper — it trips heuristic AV.
    Player focus is instead solved UI-side (opt-in Settings checkbox, stored in
    `localStorage.playerFocus`): `playFile` opens a `movielib-play:<escape(path)>`
-   link, the BROWSER (foreground) launches `play.vbs` via the protocol that
-   `setup-player-focus.bat` registers in HKCU, so Windows lets the player take
-   focus. `play.vbs` only opens existing files with a video extension (any site
-   could fire the link). JS `escape()` ↔ VBScript `Unescape()` (%uXXXX).
+   link, the BROWSER (foreground) launches `play.vbs` via the protocol registered
+   in HKCU, so Windows lets the player take focus. Since v1.0.13 the helper
+   registers it itself at every startup (`ensurePlayerFocus()` in server.js:
+   writes `play.vbs` to `%LOCALAPPDATA%\MovieLibrary\` and runs the three
+   `reg add` commands via `spawnSync('reg.exe', …)` — plain, AV-safe; no bat
+   needed, works on fresh installs). `setup-player-focus.bat` remains as a
+   manual fallback. `play.vbs` only opens existing files with a video extension
+   (any site could fire the link). JS `escape()` ↔ VBScript `Unescape()` (%uXXXX).
    Same for "Show in Explorer" (`revealFile`): `movielib-play:reveal:<escape(path)>`
    → `play.vbs` runs `explorer.exe /select,` from the foreground. `escape()`
    turns `:` into `%3A`, so the `reveal:` prefix can't clash with a drive letter.
@@ -125,8 +129,9 @@ cross-device sync would be meaningless.
    --qt-continue=2` (Greek subs auto-selected when the MKV has a Greek track;
    auto-resume from VLC's own remembered position); otherwise they
    fall back to the default player. Plain spawn/ShellExecute only — AV-safe.
-   After editing `play.vbs`, re-run `setup-player-focus.bat` (it copies the
-   script to `%LOCALAPPDATA%\MovieLibrary`).
+   After editing `play.vbs`, the next helper startup re-copies it to
+   `%LOCALAPPDATA%\MovieLibrary` (`ensurePlayerFocus`); `setup-player-focus.bat`
+   does the same on demand.
 
 ## Notes / gotchas
 

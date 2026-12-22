@@ -649,10 +649,19 @@ const post = (url, body) => fetch(H(url), {
 // "Bring the player to the front" (per-PC setting). The helper runs hidden in the
 // background and Windows won't let a background app hand focus to the player, so
 // it opens behind the browser. Instead we open a movielib-play: link — the BROWSER
-// launches play.vbs (registered by setup-player-focus.bat), and an app started by
-// the foreground window is allowed to come to the front. No focus-stealing tricks
-// (see CLAUDE.md: those tripped antivirus).
-function playerFocusOn() { try { return localStorage.getItem('playerFocus') === '1'; } catch { return false; } }
+// launches play.vbs (the helper registers the protocol at every startup), and an
+// app started by the foreground window is allowed to come to the front. No
+// focus-stealing tricks (see CLAUDE.md: those tripped antivirus).
+// Default ON on Windows: the helper auto-registers the protocol, so there's
+// nothing to set up. An explicit uncheck saves '' and stays off.
+function playerFocusOn() {
+  try {
+    const v = localStorage.getItem('playerFocus');
+    if (v === '1') return true;
+    if (v === '') return false;
+    return /Windows/i.test(navigator.userAgent);
+  } catch { return false; }
+}
 function openViaProtocol(path, reveal) {
   const a = document.createElement('a');
   // %XX / %uXXXX — what VBScript's Unescape() reads. escape() encodes ':' as %3A,

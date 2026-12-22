@@ -5,7 +5,7 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
@@ -417,6 +417,50 @@ app.post('/api/rematch', async (req, res) => {
   res.json({ ok: true, info: r.info });
 });
 
+// ── player focus (Windows): "movielib-play:" protocol ─────────────────────
+// A background process (this helper) is not allowed to hand window focus to a
+// new app, so with "Bring the player to the front" enabled the UI opens a
+// movielib-play:<path> link instead and the BROWSER launches play.vbs — an app
+// started by the foreground window may come to the front. No focus-stealing
+// P/Invoke tricks: those tripped heuristic AV (see CLAUDE.md).
+//
+// Historically the user had to run setup-player-focus.bat once. Since v1.0.13
+// the helper does it itself at every startup: it drops play.vbs into
+// %LOCALAPPDATA%\MovieLibrary and (re)registers the protocol for the current
+// user via the plain `reg` utility — transparent, no PowerShell, AV-safe.
+const PLAY_VBS_SOURCE = (typeof __PLAY_VBS__ !== 'undefined') ? __PLAY_VBS__ : (() => {
+  try { return fs.readFileSync(path.join(__dirname, 'play.vbs'), 'utf8'); } catch { return null; }
+})();
+
+function ensurePlayerFocus() {
+  if (process.platform !== 'win32' || !PLAY_VBS_SOURCE || !process.env.LOCALAPPDATA) return;
+  try {
+    const dir = path.join(process.env.LOCALAPPDATA, 'MovieLibrary');
+    fs.mkdirSync(dir, { recursive: true });
+    const vbsPath = path.join(dir, 'play.vbs');
+    let current = null;
+    try { current = fs.readFileSync(vbsPath, 'utf8'); } catch {}
+    if (current !== PLAY_VBS_SOURCE) fs.writeFileSync(vbsPath, PLAY_VBS_SOURCE);
+
+    const reg = (args) => spawnSync('reg.exe', ['add', ...args], { windowsHide: true });
+    const base = 'HKCU\\Software\\Classes\\movielib-play';
+    const adds = [
+      [base, '/ve', '/d', 'URL:Movie Library Play', '/f'],
+      [base, '/v', 'URL Protocol', '/d', '', '/f'],
+      [base + '\\shell\\open\\command', '/ve',
+       '/d', `"%SystemRoot%\\System32\\wscript.exe" "${vbsPath}" "%1"`, '/f'],
+    ];
+    for (const args of adds) {
+      const r = reg(args);
+      if (r.status !== 0)
+        console.log(`      • protocol setup: reg add ${args[0]} failed (${String(r.stderr).trim()})`);
+    }
+    console.log('      • movielib-play: protocol ready (Settings → "Bring the player to the front" works)');
+  } catch (err) {
+    console.log('      • player-focus setup skipped:', err.message);
+  }
+}
+
 // ── open / reveal (cross-platform) ────────────────────────────────────────
 // Open a file in the OS default app, or reveal it in the file manager.
 // We deliberately keep this to plain shell "open" calls — NO PowerShell
@@ -492,6 +536,7 @@ function openBrowser(url) {
 const server = app.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;
   console.log(`\n  🎬  Movie Library helper v${VERSION} running at ${url}`);
+  ensurePlayerFocus();
   if (PUBLIC_DIR) {
     console.log('      • Local app is served here — open the URL above, or');
     console.log('      • open your hosted (Vercel) UI; it will connect to this helper.\n');

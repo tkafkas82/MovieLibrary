@@ -19,6 +19,9 @@ import path from 'node:path';
 const BUNDLE = 'build/helper.cjs';
 const OUT = 'dist';
 const VERSION = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+// Embedded by server.js at runtime: it writes this file to %LOCALAPPDATA%\
+// MovieLibrary and registers the "movielib-play:" protocol for player focus.
+const PLAY_VBS = fs.readFileSync('play.vbs', 'utf8');
 
 // pkg target → output filename. node22 has prebuilt base binaries for every
 // target (node18 does not in current pkg, and would try to compile from
@@ -39,7 +42,10 @@ await build({
   target: 'node18',
   outfile: BUNDLE,
   logLevel: 'error', // ignore express's optional dynamic-require warnings
-  define: { __APP_VERSION__: JSON.stringify(VERSION) }, // baked-in version for /api/health
+  define: {
+    __APP_VERSION__: JSON.stringify(VERSION), // baked-in version for /api/health
+    __PLAY_VBS__: JSON.stringify(PLAY_VBS),   // player-focus script, embedded for packaging
+  },
 });
 console.log(`  ✓ ${BUNDLE}`);
 

@@ -3,7 +3,8 @@
 ' script. Because it is started BY the browser (the window you're using), Windows
 ' lets the video player come to the front. The helper can't do that: it runs
 ' hidden in the background, and Windows blocks background apps from taking focus.
-' Installed by setup-player-focus.bat. Only opens existing video files.
+' Installed automatically by the helper at startup (or by setup-player-focus.bat).
+' Only opens existing video files.
 ' movielib-play:reveal:<escaped path> instead shows the file selected in Explorer
 ' (brought to the front for the same reason).
 Option Explicit
