@@ -653,12 +653,14 @@ const post = (url, body) => fetch(H(url), {
 // app started by the foreground window is allowed to come to the front. No
 // focus-stealing tricks (see CLAUDE.md: those tripped antivirus).
 // Default ON on Windows: the helper auto-registers the protocol, so there's
-// nothing to set up. An explicit uncheck saves '' and stays off.
+// nothing to set up. '0' is an explicit off; '' is what the old UI saved when
+// the box was left at its (off) default — treat that as default-on too, so
+// people who saved Settings ages ago get focus without touching anything.
 function playerFocusOn() {
   try {
     const v = localStorage.getItem('playerFocus');
     if (v === '1') return true;
-    if (v === '') return false;
+    if (v === '0') return false;
     return /Windows/i.test(navigator.userAgent);
   } catch { return false; }
 }
@@ -815,7 +817,7 @@ async function saveSettings() {
   try {
     state.config = await api('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch (err) { alert('Could not save settings: ' + err.message); return; }
-  try { localStorage.setItem('playerFocus', $('playerFocus').checked ? '1' : ''); } catch {}
+  try { localStorage.setItem('playerFocus', $('playerFocus').checked ? '1' : '0'); } catch {}
   // Also sync the full settings (incl. keys) to the signed-in Google account.
   window.MovieSync?.save?.({ scanRoots, formats, omdbApiKeys });
   closeSettings(); render();
